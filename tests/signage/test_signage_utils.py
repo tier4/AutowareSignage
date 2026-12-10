@@ -1,5 +1,4 @@
 # tests/signage/test_signage_utils.py
-import pytest
 from signage.signage_utils import (
     DEFAULT_ROUTE_NAME,
     DEFAULT_DEPARTURE_NAME,
@@ -21,7 +20,8 @@ from signage.signage_utils import (
     separate_task_list,
     process_current_task,
     get_previous_station_name_from_fms,
-    repeat_task_for_loop,
+    get_destination_list,
+    count_loop_stations,
     auto_add_empty_list,
     create_next_station_list,
     get_remain_minute,
@@ -182,16 +182,68 @@ class TestGetPreviousStationNameFromFms:
         assert result == ["Second", "2番目"]
 
 
-class TestRepeatTaskForLoop:
-    def test_short_list(self):
-        stations = [["A", "a"], ["B", "b"]]
-        result = repeat_task_for_loop(stations)
-        assert len(result) == NEXT_STATION_DISPLAY_AMOUNT
+def destinations(*names):
+    return [{"destination": {"name": n}} for n in names]
 
-    def test_already_full(self):
-        stations = [["S", "s"]] * NEXT_STATION_DISPLAY_AMOUNT
-        result = repeat_task_for_loop(stations)
-        assert len(result) == NEXT_STATION_DISPLAY_AMOUNT
+
+class TestCountLoopStations:
+    def test_first_schedule(self):
+        assert count_loop_stations(get_destination_list(destinations("6", "7", "3"))) == 3
+
+    def test_reissued_lap(self):
+        assert count_loop_stations(get_destination_list(destinations("7", "3", "6"))) == 3
+
+    def test_return_leg_included_in_first_schedule(self):
+        assert count_loop_stations(get_destination_list(destinations("6", "7", "3", "6"))) == 3
+
+    def test_same_stop_twice_in_lap(self):
+        names = ["東海大学", "空港(L)", "空港(5)", "臨空西(益)", "テクノ", "エミナース", "臨空西(西)", "空港(L)", "空港(5)"]
+        assert count_loop_stations(get_destination_list(destinations(*names))) == 9
+
+    def test_empty(self):
+        assert count_loop_stations([]) == 0
+
+
+class TestLoopDisplay:
+    S = {n: [n, ""] for n in ["1", "2", "3"]}
+    LOOP = [S["1"], S["2"], S["3"]]
+    EMPTY = ["", ""]
+
+    def next_list(self, departure, arrival, *todo):
+        current = CurrentTask(departure, arrival, 0)
+        result = create_next_station_list(current, destinations(*todo), "fms", "loop", 3, self.LOOP)
+        return [st for st in result if st != self.EMPTY]
+
+    def test_first_leg_from_current_position(self):
+        start = split_name(DEFAULT_DEPARTURE_NAME)
+        assert self.next_list(start, self.S["1"], "2", "3") == [self.S["1"], self.S["2"], self.S["3"]]
+
+    def test_first_leg_from_named_stop_outside_loop(self):
+        assert self.next_list(["StopPoint9", ""], self.S["1"], "2", "3") == self.LOOP
+
+    def test_fms_keeps_one_lap_of_legs(self):
+        assert self.next_list(self.S["1"], self.S["2"], "3", "1") == [self.S["2"], self.S["3"]]
+        assert self.next_list(self.S["2"], self.S["3"], "1", "2") == [self.S["3"], self.S["1"]]
+        assert self.next_list(self.S["3"], self.S["1"], "2", "3") == [self.S["1"], self.S["2"]]
+
+    def test_does_not_repeat_even_if_fms_sends_many_laps(self):
+        assert self.next_list(self.S["1"], self.S["2"], "3", "1", "2", "3", "1") == [
+            self.S["2"],
+            self.S["3"],
+        ]
+
+    def test_long_loop_is_limited_to_display_amount(self):
+        names = [str(i) for i in range(1, 10)]
+        current = CurrentTask(split_name(DEFAULT_DEPARTURE_NAME), [names[0], ""], 0)
+        result = create_next_station_list(
+            current, destinations(*names[1:]), "fms", "loop", 9, [[n, ""] for n in names]
+        )
+        assert result == [[n, ""] for n in names[:5]]
+
+    def test_without_loop_count(self):
+        current = CurrentTask(self.S["1"], self.S["2"], 0)
+        result = create_next_station_list(current, destinations("3", "1"), "fms", "loop")
+        assert result == [self.S["2"], self.S["3"], self.S["1"], self.EMPTY, self.EMPTY]
 
 
 class TestAutoAddEmptyList:
@@ -219,6 +271,12 @@ class TestCreateNextStationList:
         current = CurrentTask(["Dep", "出発"], ["Arr", "到着"], 0)
         result = create_next_station_list(current, [], "fms")
         assert result[0] == ["Arr", "到着"]
+
+    def test_non_loop_is_not_changed(self):
+        current = CurrentTask(["A", "a"], ["B", "b"], 0)
+        todo = [{"destination": {"name": "C;c"}}]
+        result = create_next_station_list(current, todo, "fms", "")
+        assert result == [["B", "b"], ["C", "c"], ["", ""], ["", ""], ["", ""]]
 
 
 class TestGetRemainMinute:
