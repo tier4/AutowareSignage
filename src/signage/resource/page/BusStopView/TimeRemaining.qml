@@ -13,6 +13,11 @@ Rectangle {
         id: displayCurrentTime
     }
 
+    AutonomousDrivingText {
+        id: autonomousDriving
+        anchors.left: displayCurrentTime.right
+    }
+
     Text {
         id: remainingTimeText
         width: viewController.monitor_width - 200
