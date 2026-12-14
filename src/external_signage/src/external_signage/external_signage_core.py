@@ -12,6 +12,7 @@ from std_msgs.msg import Bool
 from ament_index_python.packages import get_package_share_directory
 import external_signage.packet_tools as packet_tools
 import external_signage.display_mode as display_mode
+from external_signage.display_updater import DisplayUpdater
 from autoware_adapi_v1_msgs.msg import MrmState
 from std_msgs.msg import String
 from tier4_external_api_msgs.msg import DrivingStatus
@@ -137,7 +138,6 @@ class ExternalSignage:
     def __init__(self, node):
         self.node = node
         self.protocol = Protocol()
-        self.current_state = ""
 
         package_path = get_package_share_directory("external_signage") + "/resource/td5_file/"
         node.declare_parameter("serial_port", "/dev/ttyS0")
@@ -169,6 +169,16 @@ class ExternalSignage:
             }
         except Exception as e:
             self.node.get_logger().error(str(e))
+
+        # シリアル送信は専用スレッドで行う。コールバック (サービス含む) は表示内容を決めて
+        # 渡すだけにし、送信の完了 (全面で 5 秒以上) を待たずに戻る。
+        # _initial_display より前に起動しておく。
+        self._display_updater = None
+        if self._external_signage_available:
+            self._display_updater = DisplayUpdater(
+                list(self.displays), self.send_data, self.node.get_logger()
+            )
+            self._display_updater.start()
 
         self.autoware_status = {
             "driving": True,
@@ -254,7 +264,7 @@ class ExternalSignage:
             self.pub_mode_status(False)
             self.display_signage("null")
         elif self._is_destination_mode():
-            # 行先表示モード: active_schedule 受信までは null (空白) を表示
+            # 行先表示モード: active_schedule 受信までは回送中 (kaiso) を表示 (_resolve_destination)
             self.pub_mode_status(False)
             self._render_destination()
         elif self._settings.get("in_experiment", True):
@@ -666,17 +676,9 @@ class ExternalSignage:
         self._display_signage_per_display({d: display_file for d in self.displays})
 
     def _display_signage_per_display(self, keys):
-        # ディスプレイごとに表示する td5 キーを指定して送信する。
+        # ディスプレイごとに表示する td5 キーを指定し、送信スレッドへ渡す (送信完了は待たない)。
         # keys: {display_key: data_key} (data_key は各ディスプレイの displays[display_key] に存在すること)
-        if not self._external_signage_available:
+        # 送り済みと同じ内容の省略や、新しい要求による打ち切りは DisplayUpdater が行う。
+        if self._display_updater is None:
             return
-
-        # 前回の状態と同じの場合更新をスキップする
-        previous_state = self.current_state
-        self.current_state = keys
-        if previous_state == keys:
-            return
-
-        for display_key in self.displays:
-            self.send_data(display_key, keys[display_key])
-            time.sleep(1)
+        self._display_updater.request(keys)
