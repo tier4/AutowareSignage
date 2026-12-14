@@ -22,6 +22,7 @@ class ViewControllerProperty(QObject):
     _get_monitor_height_signal = pyqtSignal(int)
     _get_monitor_width_signal = pyqtSignal(int)
     _get_size_ratio_signal = pyqtSignal(float)
+    _is_autonomous_signal = pyqtSignal(bool)
 
     def __init__(self, node, parameter_interface):
         super(ViewControllerProperty, self).__init__()
@@ -42,6 +43,7 @@ class ViewControllerProperty(QObject):
         self.monitor_height = parameter_interface.parameter.monitor_height
         self.size_ratio = (self._monitor_height / 360.0) * (self._monitor_width / 1920) * 0.8
         self._clock_string = ""
+        self._is_autonomous = False
 
     @pyqtProperty(str, notify=_view_mode_changed_signal)
     def view_mode(self):
@@ -148,6 +150,18 @@ class ViewControllerProperty(QObject):
             return
         self._display_phrase = display_phrase
         self._get_display_phrase_signal.emit(display_phrase)
+
+    # 自動運転中かどうか（「自動運転中」表示の切り替えに使う）
+    @pyqtProperty(bool, notify=_is_autonomous_signal)
+    def is_autonomous(self):
+        return self._is_autonomous
+
+    @is_autonomous.setter
+    def is_autonomous(self, is_autonomous):
+        if self._is_autonomous == is_autonomous:
+            return
+        self._is_autonomous = is_autonomous
+        self._is_autonomous_signal.emit(is_autonomous)
 
     # QMLへroute_nameを反映させる
     @pyqtProperty("QString", notify=_get_clock_string_signal)

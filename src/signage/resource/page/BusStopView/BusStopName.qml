@@ -13,6 +13,11 @@ Rectangle {
         id: displayCurrentTime
     }
 
+    AutonomousDrivingText {
+        id: autonomousDriving
+        anchors.left: displayCurrentTime.right
+    }
+
     CenterBar {
         id: centerBar
         anchors.verticalCenter: parent.verticalCenter
