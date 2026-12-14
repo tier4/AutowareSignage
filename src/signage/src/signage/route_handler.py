@@ -36,6 +36,9 @@ class RouteHandler:
         self._cvm = cvm_interface
         self._schedule_details = utils.init_ScheduleDetails()
         self._display_details = utils.init_DisplayDetails()
+        self._loop_schedule_id = ""
+        self._loop_station_count = 0
+        self._loop_stations = []
         self._current_task_details = utils.init_CurrentTask()
         self._task_list = utils.init_TaskList()
         self._display_phrase = ""
@@ -241,11 +244,14 @@ class RouteHandler:
                     self.task_list.done_list
                 )
 
+            self.update_loop_stations()
             self._display_details.next_station_list = utils.create_next_station_list(
                 self._current_task_details,
                 self.task_list.todo_list,
                 "fms",
                 self._schedule_details.schedule_type,
+                self._loop_station_count,
+                self._loop_stations,
             )
 
             # Reset previous station when reach goal
@@ -286,9 +292,31 @@ class RouteHandler:
                 self.task_list.todo_list,
                 "local",
                 self._schedule_details.schedule_type,
+                self._loop_station_count,
+                self._loop_stations,
             )
         except Exception as e:
             self._node.get_logger().error("Unable to update the goal, ERROR: " + str(e))
+
+    def update_loop_stations(self):
+        if self._schedule_details.schedule_type != "loop":
+            self._loop_schedule_id = ""
+            self._loop_station_count = 0
+            self._loop_stations = []
+            return
+        if self._loop_schedule_id != self._schedule_details.schedule_id:
+            self._loop_schedule_id = self._schedule_details.schedule_id
+            self._loop_station_count = 0
+            self._loop_stations = []
+        destination_list = utils.get_destination_list(
+            self.task_list.doing_list + self.task_list.todo_list
+        )
+        self._loop_station_count = max(
+            self._loop_station_count, utils.count_loop_stations(destination_list)
+        )
+        for station in destination_list:
+            if station not in self._loop_stations:
+                self._loop_stations.append(station)
 
     # ========== Timer Callback =============
 
@@ -424,7 +452,6 @@ class RouteHandler:
                 self._current_task_details.departure_station
             )
             self._viewController.arrival_station_name = self._current_task_details.arrival_station
-            self._viewController.previous_station_name = self._display_details.previous_station
             self._viewController.next_station_list = self._display_details.next_station_list
             self._viewController.display_phrase = self._display_phrase
 
@@ -460,6 +487,19 @@ class RouteHandler:
             else:
                 view_mode = "out_of_service"
                 self._announced_depart = False
+
+            previous_station = self._display_details.previous_station
+            if (
+                self._schedule_details.schedule_type == "loop"
+                and view_mode == "driving"
+                and (
+                    previous_station in self._display_details.next_station_list
+                    or previous_station not in self._loop_stations
+                )
+            ):
+                self._viewController.previous_station_name = ["", ""]
+            else:
+                self._viewController.previous_station_name = self._display_details.previous_station
 
             self._cvm.set_current_view_mode(view_mode)
             self._viewController.cvm_display_mode_id = (
