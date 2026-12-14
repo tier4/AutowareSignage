@@ -16,7 +16,7 @@ Rectangle {
     AutonomousDrivingText {
         id: autonomousDriving
         anchors.left: displayCurrentTime.right
-    }    
+    }
 
     CenterBar {
         id: centerBar

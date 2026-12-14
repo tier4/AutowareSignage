@@ -466,5 +466,6 @@ class RouteHandler:
                 self._cvm.get_display_mode_id_override() or ""
             )
             self._viewController.view_mode = view_mode
+            self._viewController.is_autonomous = self._autoware.information.autoware_control
         except Exception as e:
             self._node.get_logger().error("Error in updating the view mode: " + str(e))
