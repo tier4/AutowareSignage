@@ -386,8 +386,11 @@ Rectangle {
     }
 
     function getArrowCenterX() {
-        var startX = checkVisible(viewController.departure_station_name[0]) ? getCenterX(1) : centerBar.x
-        return (startX + getCenterX(2)) / 2
+        var arrivalX = getCenterX(2)
+        var startX = arrivalX - getSpacing() < centerBar.x ? centerBar.x : arrivalX - getSpacing()
+
+        var minX = centerBar.x + middleArrow.width * 1.5
+        return Math.max((startX + arrivalX) / 2, minX)
     }
 
     function getTextWidth() {

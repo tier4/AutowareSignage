@@ -226,7 +226,7 @@ class TestLoopDisplay:
         assert self.next_list(self.S["2"], self.S["3"], "1", "2") == [self.S["3"], self.S["1"]]
         assert self.next_list(self.S["3"], self.S["1"], "2", "3") == [self.S["1"], self.S["2"]]
 
-    def test_does_not_repeat_even_if_fms_sends_many_laps(self):
+    def test_limits_to_one_lap_when_todo_is_longer_than_loop(self):
         assert self.next_list(self.S["1"], self.S["2"], "3", "1", "2", "3", "1") == [
             self.S["2"],
             self.S["3"],
