@@ -29,6 +29,28 @@ except ImportError:
     _stub_module("tier4_external_api_msgs")
     _stub_module("tier4_external_api_msgs.msg", DrivingStatus=DrivingStatus)
 
+try:
+    from autoware_adapi_v1_msgs.msg import OperationModeState
+except ImportError:
+
+    class OperationModeState:
+        UNKNOWN = 0
+        STOP = 1
+        AUTONOMOUS = 2
+        LOCAL = 3
+        REMOTE = 4
+
+        def __init__(self, mode=0, is_autoware_control_enabled=False):
+            self.mode = mode
+            self.is_autoware_control_enabled = is_autoware_control_enabled
+
+    _stub_module("autoware_adapi_v1_msgs")
+    _stub_module(
+        "autoware_adapi_v1_msgs.msg",
+        MrmState=MagicMock(),
+        OperationModeState=OperationModeState,
+    )
+
 for _name, _attrs in (
     ("serial", {}),
     ("yaml", {}),
@@ -38,8 +60,6 @@ for _name, _attrs in (
     ("std_srvs.srv", {"SetBool": MagicMock()}),
     ("std_msgs", {}),
     ("std_msgs.msg", {"Bool": MagicMock(), "String": MagicMock()}),
-    ("autoware_adapi_v1_msgs", {}),
-    ("autoware_adapi_v1_msgs.msg", {"MrmState": MagicMock()}),
 ):
     try:
         __import__(_name)

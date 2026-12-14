@@ -2,10 +2,18 @@
 from unittest.mock import MagicMock
 
 import pytest
+from autoware_adapi_v1_msgs.msg import OperationModeState
 from tier4_external_api_msgs.msg import DrivingStatus
 
 from external_signage import display_mode
 from external_signage.external_signage_core import ExternalSignage
+
+
+def _operation_mode(mode, autoware_control=True):
+    msg = OperationModeState()
+    msg.mode = mode
+    msg.is_autoware_control_enabled = autoware_control
+    return msg
 
 
 def _driving_status(mode):
@@ -21,7 +29,7 @@ def signage():
     s.node = MagicMock()
     s._settings = {"in_experiment": True, "airport": False, "display_mode": display_mode.AUTONOMOUS}
     # 本番の初期値 (ExternalSignage.__init__) に合わせる
-    s.autoware_status = {"driving": True, "mrm": False}
+    s.autoware_status = {"driving": False, "mrm": False}
     s._last_driving_mode = None
     s.display_signage = MagicMock()
     s.pub_mode_status = MagicMock()
@@ -90,7 +98,7 @@ class TestSubDrivingStatus:
 class TestInitialDisplay:
     def test_level4_blanks_display(self, signage):
         # LED は前回フレームを保持するため、Lv4 起動時も明示的に null を描画する。
-        # driving の初期値 True は未確認なので auto は出さない
+        # 自動運転中かは未確認なので auto は出さない
         signage._settings["in_experiment"] = False
         signage._initial_display()
         signage.pub_mode_status.assert_called_once_with(False)
@@ -100,3 +108,78 @@ class TestInitialDisplay:
         signage._initial_display()
         signage.pub_mode_status.assert_called_once_with(True)
         signage.display_signage.assert_called_once_with("experiment")
+
+
+class TestRestartWhileLevel4:
+    # Lv4 で走行後、自動モードのまま再起動した場合。走行状態は LEVEL4 のまま届く
+    def _restart_in_level4(self, signage):
+        signage._settings["in_experiment"] = False
+        signage._initial_display()
+        signage.sub_driving_status(_driving_status(DrivingStatus.LEVEL4))
+
+    def test_override_keeps_display_blank(self, signage):
+        # オーバーライド中は mode が AUTONOMOUS のまま Autoware が制御していない
+        self._restart_in_level4(signage)
+        signage.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, False))
+        assert signage.autoware_status["driving"] is False
+        assert ("auto",) not in [c.args for c in signage.display_signage.call_args_list]
+
+    def test_autonomous_control_shows_auto(self, signage):
+        self._restart_in_level4(signage)
+        signage.display_signage.reset_mock()
+        signage.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, True))
+        signage.display_signage.assert_called_once_with("auto")
+
+    def test_operation_mode_before_driving_status(self, signage):
+        # 受信順が逆 (operation mode が先) でも LEVEL4 受信時に auto を出す
+        signage._settings["in_experiment"] = False
+        signage.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, True))
+        signage.display_signage.reset_mock()
+        signage._settings["in_experiment"] = True
+        signage._last_driving_mode = DrivingStatus.LEVEL2
+        signage.sub_driving_status(_driving_status(DrivingStatus.LEVEL4))
+        signage.display_signage.assert_called_once_with("auto")
+
+
+class TestSubOperationMode:
+    @pytest.fixture
+    def level4(self, signage):
+        signage._settings["in_experiment"] = False
+        return signage
+
+    @pytest.mark.parametrize(
+        "mode, control",
+        [
+            (OperationModeState.AUTONOMOUS, False),
+            (OperationModeState.STOP, True),
+            (OperationModeState.LOCAL, True),
+        ],
+    )
+    def test_not_driving_turns_off(self, level4, mode, control):
+        level4.autoware_status["driving"] = True
+        level4.sub_operation_mode(_operation_mode(mode, control))
+        assert level4.autoware_status["driving"] is False
+        level4.display_signage.assert_called_once_with("null")
+
+    def test_same_state_does_not_redraw(self, level4):
+        level4.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, True))
+        level4.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, True))
+        level4.display_signage.assert_called_once_with("auto")
+
+    def test_airport_mrm_has_priority(self, level4):
+        level4._settings["airport"] = True
+        level4.autoware_status["mrm"] = True
+        level4.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, True))
+        level4.display_signage.assert_called_once_with("mrm")
+
+    def test_level2_only_updates_state(self, signage):
+        signage.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, True))
+        assert signage.autoware_status["driving"] is True
+        signage.display_signage.assert_not_called()
+
+    @pytest.mark.parametrize("mode", [display_mode.OFF, display_mode.DESTINATION])
+    def test_non_autonomous_display_mode_only_updates_state(self, level4, mode):
+        level4._settings["display_mode"] = mode
+        level4.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, True))
+        assert level4.autoware_status["driving"] is True
+        level4.display_signage.assert_not_called()
