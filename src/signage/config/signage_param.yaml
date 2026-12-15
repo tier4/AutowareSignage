@@ -21,9 +21,10 @@ signage:
     sudden_lateral_accel_threshold: 0.8 # m/s^2 (lateral_acceleration_abs >= 本値 で急操舵)
     sudden_lateral_jerk_threshold: 0.5 # m/s^3 (|横ジャーク| >= 本値 で急操舵。横ジャーク≒v^2*steering_rate/wheel_base)
     wheel_base: 2.75 # m (横ジャーク計算用フォールバック。/api/vehicle/dimensions 取得成功で上書き)
-    mrm: # /api/fail_safe/mrm_state の値域判定・緊急判定 (SYS2-ERR-01 値域逸脱)。MRM 中かは state で判定し、behavior は緊急/減速停止の区別にのみ使う
+    mrm: # /api/fail_safe/mrm_state の値域判定・緊急判定 (SYS2-ERR-01 値域逸脱)。MRM 中かは state で判定し、behavior は緊急/減速停止の区別と表示対象外の判定に使う
       valid_states: [1, 2, 3, 4] # MrmState.state の有効値 (NORMAL/MRM_OPERATING/MRM_SUCCEEDED/MRM_FAILED)。逸脱時はMRMを不明扱いでリセット
       emergency_behaviors: [12] # MRM 中にこの behavior なら緊急停止、それ以外は減速停止 (X2: 12=Main ECU 緊急停止。旧バージョンは 2)
+      ignore_behaviors: [13] # MRM 中でもこの behavior なら MRM 表示・発話をしない (13=通常の自動走行を継続する)
     announce:
       emergency: true
       restart_engage: true
