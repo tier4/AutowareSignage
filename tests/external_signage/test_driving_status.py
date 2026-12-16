@@ -140,6 +140,21 @@ class TestRestartWhileLevel4:
         signage.sub_driving_status(_driving_status(DrivingStatus.LEVEL4))
         signage.display_signage.assert_called_once_with("auto")
 
+    @pytest.mark.parametrize("autoware_control", [True, False])
+    def test_airport_mrm_is_kept_on_level4(self, signage, autoware_control):
+        # 空港モードで MRM 中に再起動し、MRM -> operation mode -> LEVEL4 の順に届いた場合
+        signage._settings.update({"in_experiment": False, "airport": True})
+        signage._initial_display()
+        signage.sub_mrm_callback(MagicMock(state=2))
+        signage.sub_operation_mode(_operation_mode(OperationModeState.AUTONOMOUS, autoware_control))
+        signage.sub_driving_status(_driving_status(DrivingStatus.LEVEL4))
+        assert signage.display_signage.call_args.args == ("mrm",)
+
+    def test_mrm_without_airport_is_not_shown_on_level4(self, signage):
+        signage.autoware_status.update({"driving": True, "mrm": True})
+        signage.sub_driving_status(_driving_status(DrivingStatus.LEVEL4))
+        signage.display_signage.assert_called_once_with("auto")
+
 
 class TestSubOperationMode:
     @pytest.fixture

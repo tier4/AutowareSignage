@@ -440,12 +440,7 @@ class ExternalSignage:
             # OFF / 行先表示モード中は状態のみ更新する。Lv2 は走行状態で表示を変えない
             if self._skip_autonomous_display() or self._settings["in_experiment"]:
                 return
-            if self._settings["airport"] and self.autoware_status["mrm"]:
-                self.display_signage("mrm")
-            elif driving:
-                self.display_signage("auto")
-            else:
-                self.display_signage("null")
+            self._restore_existing_display()
         except Exception as e:
             self.node.get_logger().error("Unable to get the operation mode, ERROR: " + str(e))
 
@@ -491,11 +486,8 @@ class ExternalSignage:
                 if not skip_display:
                     # LEVEL4 は operation mode が AUTONOMOUS なら届き、オーバーライド中
                     # (Autoware が制御していない) でも届く。auto を出すかは driving
-                    # (sub_operation_mode で更新) で決める
-                    if self.autoware_status["driving"]:
-                        self.display_signage("auto")
-                    else:
-                        self.display_signage("null")
+                    # (sub_operation_mode で更新) で決める。空港モードで MRM 中なら mrm を優先する
+                    self._restore_existing_display()
             else:
                 self.pub_mode_status(False)
                 self._settings["in_experiment"] = True
