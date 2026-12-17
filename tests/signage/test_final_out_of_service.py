@@ -44,6 +44,9 @@ def _make_handler(task_list):
     h._announce_interface = MagicMock()
     h._announce_interface.in_interval.return_value = False
     h._display_details = utils.init_DisplayDetails()
+    h._schedule_details = utils.init_ScheduleDetails()
+    h._loop_station_count = 0
+    h._loop_stations = []
     h._display_phrase = ""
     h._sudden_warning_type = ""
     h._in_emergency_state = False

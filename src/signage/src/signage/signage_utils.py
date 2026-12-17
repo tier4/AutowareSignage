@@ -11,7 +11,6 @@ NEXT_STATION_DISPLAY_AMOUNT = 6
 from dataclasses import dataclass
 from datetime import datetime
 from dateutil import parser
-from itertools import cycle
 from rclpy.duration import Duration
 
 
@@ -131,11 +130,18 @@ def get_previous_station_name_from_fms(done_list):
     return split_name(previous_station_task.get("origin", "").get("name", DEFAULT_DEPARTURE_NAME))
 
 
-def repeat_task_for_loop(station_list):
-    station_cycle = cycle(station_list)
-    for _ in range(NEXT_STATION_DISPLAY_AMOUNT - len(station_list)):
-        station_list.append(next(station_cycle))
-    return station_list
+def get_destination_list(task_list):
+    return [
+        split_name(task.get("destination", "").get("name", DEFAULT_ARRIVAL_NAME))
+        for task in task_list
+    ]
+
+
+def count_loop_stations(destination_list):
+    count = len(destination_list)
+    if count > 1 and destination_list[-1] == destination_list[0]:
+        count -= 1
+    return count
 
 
 def auto_add_empty_list(station_list):
@@ -143,24 +149,22 @@ def auto_add_empty_list(station_list):
         station_list.append(["", ""])
 
 
-def create_next_station_list(current_task_details, todo_list, call_type, schedule_type=""):
-    station_list = [current_task_details.arrival_station]
+def create_next_station_list(
+    current_task_details,
+    todo_list,
+    call_type,
+    schedule_type="",
+    loop_station_count=0,
+    loop_stations=None,
+):
+    station_list = [current_task_details.arrival_station] + get_destination_list(todo_list)
 
-    for task in todo_list:
-        station_list.append(
-            split_name(task.get("destination", "").get("name", DEFAULT_ARRIVAL_NAME))
-        )
-
-    if call_type == "local" and schedule_type == "loop":
-        # Need this condition, because FMS will not include the departure_station in the task
-        if current_task_details.departure_station[1] != "Start":
-            station_list.append(current_task_details.departure_station)
-
-    if len(station_list) < NEXT_STATION_DISPLAY_AMOUNT and schedule_type == "loop":
-        station_list = repeat_task_for_loop(station_list)
+    if schedule_type == "loop" and loop_station_count > 0:
+        departure_in_loop = current_task_details.departure_station in (loop_stations or [])
+        limit = loop_station_count - 1 if departure_in_loop else loop_station_count
+        station_list = station_list[: max(limit, 1)]
 
     auto_add_empty_list(station_list)
-
     return station_list[: NEXT_STATION_DISPLAY_AMOUNT - 1]
 
 

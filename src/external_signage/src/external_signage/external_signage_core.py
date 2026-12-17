@@ -14,6 +14,7 @@ import external_signage.packet_tools as packet_tools
 import external_signage.display_mode as display_mode
 from external_signage.display_updater import DisplayUpdater
 from autoware_adapi_v1_msgs.msg import MrmState
+from autoware_adapi_v1_msgs.msg import OperationModeState
 from std_msgs.msg import String
 from tier4_external_api_msgs.msg import DrivingStatus
 
@@ -180,8 +181,10 @@ class ExternalSignage:
             )
             self._display_updater.start()
 
+        # driving は「Autoware が自動運転で制御中か」。起動直後は未確認なので False とし、
+        # /api/operation_mode/state (transient_local) の受信で実際の状態に合わせる。
         self.autoware_status = {
-            "driving": True,
+            "driving": False,
             "mrm": False,
         }
 
@@ -210,6 +213,17 @@ class ExternalSignage:
             MrmState,
             "/api/fail_safe/mrm_state",
             self.sub_mrm_callback,
+            api_qos,
+        )
+        # 自動運転中か (operation mode が AUTONOMOUS かつ Autoware が制御中) を直接購読する。
+        # 車内サイネージからの /signage/trigger_external は状態の変化時にしか届かないため、
+        # 再起動直後の状態はこちらで決める。オーバーライド中は mode が AUTONOMOUS のまま
+        # is_autoware_control_enabled だけ false になるので、両方を見る。
+        # publisher は transient_local なので api_qos で起動時に最新状態を受信できる。
+        self._sub_operation_mode = node.create_subscription(
+            OperationModeState,
+            "/api/operation_mode/state",
+            self.sub_operation_mode,
             api_qos,
         )
 
@@ -273,8 +287,8 @@ class ExternalSignage:
         else:
             # Lv4: LED は前回のフレームを保持するため明示的に空白にする。
             # 走行状態トピックは停止中だと STOP しか届かず描画が起きない。
-            # autoware_status["driving"] の初期値 True は未確認なので auto は出さず、
-            # trigger_external_signage で走行が通知されるまで null とする。
+            # 自動運転中かは未確認なので auto は出さず、/api/operation_mode/state の受信
+            # (sub_operation_mode) で自動運転中と分かるまで null とする。
             self.pub_mode_status(False)
             self.display_signage("null")
 
@@ -425,6 +439,21 @@ class ExternalSignage:
             self.node.get_logger().error(str(e))
         return response
 
+    # 自動運転で制御中かどうかが変わったら、Lv4 の表示 (自動運行中 / 空白) を切り替える
+    def sub_operation_mode(self, msg):
+        try:
+            driving = msg.mode == OperationModeState.AUTONOMOUS and msg.is_autoware_control_enabled
+            if driving == self.autoware_status["driving"]:
+                return
+            self.node.get_logger().info("autoware driving -> {}".format(driving))
+            self.autoware_status["driving"] = driving
+            # OFF / 行先表示モード中は状態のみ更新する。Lv2 は走行状態で表示を変えない
+            if self._skip_autonomous_display() or self._settings["in_experiment"]:
+                return
+            self._restore_existing_display()
+        except Exception as e:
+            self.node.get_logger().error("Unable to get the operation mode, ERROR: " + str(e))
+
     # MRMが発生していて空港モードの場合は「緊急停止中」表示にする
     def sub_mrm_callback(self, msg):
         try:
@@ -465,13 +494,10 @@ class ExternalSignage:
                 self.pub_mode_status(True)
                 self._settings["in_experiment"] = False
                 if not skip_display:
-                    # LEVEL4 は operation mode が AUTONOMOUS のときだけ届くため、_initial_display と
-                    # 異なり driving の初期値 True のまま auto を出してよい
-                    # (サイネージ単独の再起動では trigger_external_signage が再通知されない)
-                    if self.autoware_status["driving"]:
-                        self.display_signage("auto")
-                    else:
-                        self.display_signage("null")
+                    # LEVEL4 は operation mode が AUTONOMOUS なら届き、オーバーライド中
+                    # (Autoware が制御していない) でも届く。auto を出すかは driving
+                    # (sub_operation_mode で更新) で決める。空港モードで MRM 中なら mrm を優先する
+                    self._restore_existing_display()
             else:
                 self.pub_mode_status(False)
                 self._settings["in_experiment"] = True
