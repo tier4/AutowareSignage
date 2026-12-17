@@ -17,6 +17,7 @@
 #   ./publish_test_schedule.sh no-id               # point_id 無し     -> 空白 (null)
 #   ./publish_test_schedule.sh real                # web.auto agent の実スケジュールを publish
 #   ./publish_test_schedule.sh show                # 実スケジュールを整形表示 (publish しない)
+# ※ real / show は FMS API v1 の車両専用 (v2 の応答は signage_fms_client が変換して配信する)。
 #
 # POINT_ID 省略時は destination_mapping.yaml に登録済みの実 point_id を使う:
 #   doing -> 91737  (日本科学未来館 / miraikan)

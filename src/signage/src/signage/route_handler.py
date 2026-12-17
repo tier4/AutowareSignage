@@ -513,20 +513,18 @@ class RouteHandler:
             if self._current_task_details == utils.init_CurrentTask():
                 return
 
-            if self._current_task_details.depart_time <= 0:
-                # plan_start_time のパース失敗などで発車時刻が無効値のまま。
-                # 無言で発話・表示を止めると原因が追えないため警告を残す。
+            has_depart_time = self._current_task_details.depart_time > 0
+            if not has_depart_time and (
+                self._current_task_details.depart_time != utils.NO_DEPART_TIME
+            ):
+                # plan_start_time のパース失敗で発車時刻が無効値のまま。
+                # 無言で発車待ちの発話・表示を止めると原因が追えないため警告を残す。
                 self._node.get_logger().warning(
                     "Invalid depart_time ({}), skip the departure time handling".format(
                         self._current_task_details.depart_time
                     ),
                     throttle_duration_sec=5,
                 )
-                return
-
-            remain_minute = utils.get_remain_minute(
-                self._current_task_details.depart_time, self._node.get_clock().now().to_msg().sec
-            )
 
             if self._announce_interface.in_interval("arrived"):
                 # UC-05: 停止後 announce_interval.arrived の間「‹停留所名›に到着しました」を表示
@@ -535,8 +533,15 @@ class RouteHandler:
                 # 終点では「終点です」の文言表示は行わない (ユーザー方針 2026-07-14)。
                 # is_stopping ブランチに落として発車待ち文言を出さないよう、ここで空表示に固定する。
                 self._display_phrase = ""
+            elif self._is_stopping and not has_depart_time:
+                # 発車時刻がない便では、発車までの時間の表示も発車案内もしない
+                self._display_phrase = ""
             elif self._is_stopping:
                 # handle text and announce while bus is stopping
+                remain_minute = utils.get_remain_minute(
+                    self._current_task_details.depart_time,
+                    self._node.get_clock().now().to_msg().sec,
+                )
                 if remain_minute > 2:
                     # display the text with the remaining time for departure
                     self._display_phrase = utils.handle_phrase(

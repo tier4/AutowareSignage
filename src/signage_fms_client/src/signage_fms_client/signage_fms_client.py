@@ -5,6 +5,7 @@ import rclpy
 from rclpy.node import Node
 
 import requests
+from signage_fms_client.fms_api import FmsApi
 from std_msgs.msg import String
 
 
@@ -15,27 +16,30 @@ class FMSClient(Node):
         self._post_request_time = (
             node.get_parameter("post_request_time").get_parameter_value().double_value
         )
-        self._fms_payload = {
-            "method": "get",
-            "url": "https://"
-            + os.getenv("FMS_URL", "")
-            + "/v1/projects/{project_id}/environments/{environment_id}/vehicles/{vehicle_id}/active_schedule",
-            "body": {},
-        }
         self.AUTOWARE_IP = os.getenv("AUTOWARE_IP", "localhost")
         self.AUTOWARE_PORT = os.getenv("AUTOWARE_PORT", "")
+        self._fms_api = FmsApi(
+            os.getenv("FMS_URL", ""),
+            self._post_order,
+            node.get_logger(),
+            self._post_request_time,
+        )
         self.schedule_pub_ = node.create_publisher(String, "/signage/active_schedule", 10)
         self.timer = node.create_timer(self._post_request_time + 0.5, self.pub_schedule)
+
+    def _post_order(self, url, timeout):
+        # Web.Auto Agent に FMS API の呼び出しを中継してもらう
+        respond = requests.post(
+            "http://{}:{}/v1/services/order".format(self.AUTOWARE_IP, self.AUTOWARE_PORT),
+            json={"method": "get", "url": url, "body": {}},
+            timeout=timeout,
+        )
+        return respond.status_code, respond.text
 
     def pub_schedule(self):
         try:
             msg = String()
-            respond = requests.post(
-                "http://{}:{}/v1/services/order".format(self.AUTOWARE_IP, self.AUTOWARE_PORT),
-                json=self._fms_payload,
-                timeout=self._post_request_time,
-            )
-            msg.data = respond.text
+            msg.data = self._fms_api.fetch_schedule()
             self.schedule_pub_.publish(msg)
         except Exception as e:
             self._node.get_logger().warning(

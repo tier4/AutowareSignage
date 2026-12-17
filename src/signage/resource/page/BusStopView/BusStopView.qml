@@ -6,27 +6,30 @@ Rectangle {
     width: viewController.monitor_width
     height: viewController.monitor_height
 
-    property int counter: 0
+    property int page: 0
+    // 発車までの時間の文言が無いときは、空白になる TimeRemaining を出さない
+    readonly property int pageCount: viewController.display_phrase === "" ? 2 : 3
+    readonly property int currentPage: page < pageCount ? page : 0
 
     Timer {
         interval: 10000
         running: true
         repeat: true
         onTriggered: {
-            busStopView.counter = busStopView.counter + 1
+            busStopView.page = (busStopView.currentPage + 1) % busStopView.pageCount
         }
     }
 
     BusStopName {
-        visible: busStopView.counter % 3 === 0
+        visible: busStopView.currentPage === 0
     }
 
     BusStopRouteName {
-        visible: busStopView.counter % 3 === 1
+        visible: busStopView.currentPage === 1
     }
 
     TimeRemaining {
-        visible: busStopView.counter % 3 === 2
+        visible: busStopView.currentPage === 2
     }
 
     states: [
@@ -36,7 +39,7 @@ Rectangle {
             StateChangeScript {
                 name: "init value"
                 script: {
-                    busStopView.counter = 0
+                    busStopView.page = 0
                 }
             }
         }

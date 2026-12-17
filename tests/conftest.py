@@ -14,3 +14,4 @@ sys.modules["rclpy.qos"] = rclpy_mock.qos
 _base = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_base / "src" / "signage" / "src"))
 sys.path.insert(0, str(_base / "src" / "external_signage" / "src"))
+sys.path.insert(0, str(_base / "src" / "signage_fms_client" / "src"))
