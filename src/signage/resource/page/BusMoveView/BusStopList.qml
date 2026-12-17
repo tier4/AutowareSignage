@@ -13,6 +13,12 @@ Rectangle {
         id: displayCurrentTime
     }
 
+    AutonomousDrivingText {
+        id: autonomousDriving
+        anchors.left: displayCurrentTime.right
+        anchors.verticalCenter: displayCurrentTime.verticalCenter
+    }
+
     CenterBar {
         id: centerBar
         anchors.verticalCenter: parent.verticalCenter
@@ -31,8 +37,7 @@ Rectangle {
         height: 60*viewController.size_ratio
         color: "#ffffff"
         radius: 30*viewController.size_ratio
-        anchors.left: parent.left
-        anchors.leftMargin: getMargin(1)
+        x: getCenterX(0) - width / 2
         anchors.verticalCenter: centerBar.verticalCenter
         border.width: 10*viewController.size_ratio
         border.color: "#717171"
@@ -49,7 +54,7 @@ Rectangle {
             font.pixelSize: 28*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         Text {
             id: beforeBusStopNameEn
@@ -64,7 +69,7 @@ Rectangle {
             font.pixelSize: 20*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
 
         visible : checkVisible(viewController.previous_station_name[0])
@@ -76,8 +81,7 @@ Rectangle {
         height: 60*viewController.size_ratio
         color: "#0068b6"
         radius: 30*viewController.size_ratio
-        anchors.left: parent.left
-        anchors.leftMargin: getMargin(2)
+        x: getCenterX(1) - width / 2
         anchors.verticalCenter: centerBar.verticalCenter
         border.width: 10*viewController.size_ratio
         border.color: "#ffffff"
@@ -94,7 +98,7 @@ Rectangle {
             font.pixelSize: 28*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
 
         Text {
@@ -110,7 +114,7 @@ Rectangle {
             font.pixelSize: 20*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         visible : checkVisible(viewController.departure_station_name[0])
     }
@@ -121,8 +125,7 @@ Rectangle {
         height: 60*viewController.size_ratio
         color: "#ffffff"
         radius: 30*viewController.size_ratio
-        anchors.left: parent.left
-        anchors.leftMargin: getMargin(3)
+        x: getCenterX(2) - width / 2
         anchors.verticalCenter: centerBar.verticalCenter
         border.width: 10*viewController.size_ratio
         border.color: "#0068b6"
@@ -139,7 +142,7 @@ Rectangle {
             font.pixelSize: 28*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         Text {
             id: nextBusStop1NameEn
@@ -154,7 +157,7 @@ Rectangle {
             font.pixelSize: 20*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
 
         visible : checkVisible(viewController.arrival_station_name[0])
@@ -167,7 +170,7 @@ Rectangle {
         color: "#ffffff"
         radius: 30*viewController.size_ratio
         anchors.verticalCenter: centerBar.verticalCenter
-        anchors.horizontalCenter: centerBar.horizontalCenter
+        x: getCenterX(3) - width / 2
         border.width: 10*viewController.size_ratio
         border.color: "#0068b6"
 
@@ -183,7 +186,7 @@ Rectangle {
             font.pixelSize: 28*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         Text {
             id: nextBusStop2NameEn
@@ -198,7 +201,7 @@ Rectangle {
             font.pixelSize: 20*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
 
         visible : checkVisible(viewController.next_station_list[1][0])
@@ -210,8 +213,7 @@ Rectangle {
         height: 60*viewController.size_ratio
         color: "#ffffff"
         radius: 30*viewController.size_ratio
-        anchors.right: parent.right
-        anchors.rightMargin: getMargin(3)
+        x: getCenterX(4) - width / 2
         anchors.verticalCenter: centerBar.verticalCenter
         border.width: 10*viewController.size_ratio
         border.color: "#0068b6"
@@ -228,7 +230,7 @@ Rectangle {
             font.pixelSize: 28*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         Text {
             id: nextBusStop3NameEn
@@ -243,7 +245,7 @@ Rectangle {
             font.pixelSize: 20*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         visible : checkVisible(viewController.next_station_list[2][0])
     }
@@ -254,8 +256,7 @@ Rectangle {
         height: 60*viewController.size_ratio
         color: "#ffffff"
         radius: 30*viewController.size_ratio
-        anchors.right: parent.right
-        anchors.rightMargin: getMargin(2)
+        x: getCenterX(5) - width / 2
         anchors.verticalCenter: centerBar.verticalCenter
         border.width: 10*viewController.size_ratio
         border.color: "#0068b6"
@@ -272,7 +273,7 @@ Rectangle {
             font.pixelSize: 28*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         Text {
             id: nextBusStop4NameEn
@@ -287,7 +288,7 @@ Rectangle {
             font.pixelSize: 20*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         visible : checkVisible(viewController.next_station_list[3][0])
     }
@@ -298,8 +299,7 @@ Rectangle {
         height: 60*viewController.size_ratio
         color: "#ffffff"
         radius: 30*viewController.size_ratio
-        anchors.right: parent.right
-        anchors.rightMargin: getMargin(1)
+        x: getCenterX(6) - width / 2
         anchors.verticalCenter: centerBar.verticalCenter
         border.width: 10*viewController.size_ratio
         border.color: "#0068b6"
@@ -316,7 +316,7 @@ Rectangle {
             font.pixelSize: 28*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         Text {
             id: nextBusStop5NameEn
@@ -331,15 +331,14 @@ Rectangle {
             font.pixelSize: 20*viewController.size_ratio
             font.bold: true
             elide: Text.ElideMiddle
-            wrapMode: Text.WordWrap
+            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
         visible : checkVisible(viewController.next_station_list[4][0])
     }
 
     ArrowDirection {
         id: middleArrow
-        anchors.left: currentBusStopMarker.horizontalCenter
-        anchors.leftMargin: (getMargin(1) / 2)
+        x: getArrowCenterX() - width / 2
         anchors.verticalCenter: centerBar.verticalCenter
     }
 
@@ -361,12 +360,46 @@ Rectangle {
         return (name || name.length !== 0)
     }
 
-    function getMargin(count) {
-        // Because there will be 8 space in between the 7 station
-        return viewController.monitor_width / 8 * count
+    function getStationNames() {
+        return [
+            viewController.previous_station_name[0],
+            viewController.departure_station_name[0],
+            viewController.arrival_station_name[0],
+            viewController.next_station_list[1][0],
+            viewController.next_station_list[2][0],
+            viewController.next_station_list[3][0],
+            viewController.next_station_list[4][0]
+        ]
+    }
+
+    function getVisibleCount() {
+        return getStationNames().filter(function(name) { return checkVisible(name) }).length
+    }
+
+    function getSpacing() {
+        return centerBar.width / Math.max(getVisibleCount(), 1)
+    }
+
+    function getCenterX(index) {
+        var names = getStationNames()
+        var order = 0
+        for (var i = 0; i < index; i++) {
+            if (checkVisible(names[i])) {
+                order++
+            }
+        }
+        return centerBar.x + getSpacing() * (order + 0.5)
+    }
+
+    function getArrowCenterX() {
+        var arrivalX = getCenterX(2)
+        var startX = arrivalX - getSpacing() < centerBar.x ? centerBar.x : arrivalX - getSpacing()
+
+        var minX = centerBar.x + middleArrow.width * 1.5
+        return Math.max((startX + arrivalX) / 2, minX)
     }
 
     function getTextWidth() {
-        return viewController.monitor_width / 8 - 50
+        return getSpacing() - 20 * viewController.size_ratio
     }
 }
