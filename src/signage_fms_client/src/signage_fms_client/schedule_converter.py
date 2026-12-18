@@ -15,6 +15,11 @@ V2_TO_V1_STATUS = {
 }
 
 
+# ゴール変更後の地点に名前が無いときの表示名。元の停留所名は実際の到着地点と違い、
+# 名前なしで渡すと車内は「終点」と表示してしまうため、一般的な表記にする。
+CHANGED_POINT_DEFAULT_NAME = "停留所; Stop"
+
+
 class PointNameUnavailable(Exception):
     """停留所名を取得できず、覚えている名前でも補えない。"""
 
@@ -89,7 +94,12 @@ def _point(endpoint, point_names):
 
 
 def _changed_arrival(edge_task, point_names):
-    """ゴール変更後の到着地点。変更が無いか、名前が無ければ None (元の停留所を使う)。"""
+    """ゴール変更後の到着地点。変更が無ければ None (元の停留所を使う)。
+
+    point_id は変更後のものを渡す。方向幕は point_id で行先を決めるため。
+    """
     arrival_point = (edge_task.get("changed_segment") or {}).get("arrival_point") or {}
-    name = point_names.get(arrival_point.get("point_id"))
-    return {"point_id": arrival_point["point_id"], "name": name} if name else None
+    point_id = arrival_point.get("point_id")
+    if point_id is None:
+        return None
+    return {"point_id": point_id, "name": point_names.get(point_id) or CHANGED_POINT_DEFAULT_NAME}

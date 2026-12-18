@@ -3,6 +3,7 @@ import copy
 
 import pytest
 from signage_fms_client.schedule_converter import (
+    CHANGED_POINT_DEFAULT_NAME,
     PointNameUnavailable,
     convert_schedule,
     update_point_names,
@@ -92,12 +93,14 @@ def test_changed_goal_is_used_for_arrival_and_next_departure():
 
 
 @pytest.mark.parametrize("names", [NAMES, {**NAMES, 9: None}])
-def test_changed_goal_without_name_keeps_original_stop(names):
+def test_changed_goal_without_name_uses_default_name(names):
+    # 方向幕が変更後の行先を判断できるよう point_id は変更後のまま、名前は一般的な表記にする
     schedule = make_schedule(["completed", "in_progress"])
     change_goal(schedule, 0, 9)
     tasks = convert_schedule(schedule, names)["tasks"]
-    assert tasks[0]["destination"] == {"point_id": 2, "name": "中間;Middle"}
-    assert tasks[1]["origin"] == {"point_id": 2, "name": "中間;Middle"}
+    expected = {"point_id": 9, "name": CHANGED_POINT_DEFAULT_NAME}
+    assert tasks[0]["destination"] == expected
+    assert tasks[1]["origin"] == expected
 
 
 def test_reroute_only_keeps_original_stop():
