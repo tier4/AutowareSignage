@@ -7,6 +7,8 @@ DEFAULT_DEPARTURE_NAME = "出発点; Start"
 DEFAULT_ARRIVAL_NAME = "終点; Last Stop"
 PREVIOUS_STATION_INDEX = -1  # TODO: check whether is -1 or 0
 NEXT_STATION_DISPLAY_AMOUNT = 6
+# 発車時刻のない便 (回送や時刻未指定の営業便) の depart_time。読み取れない時刻は -1
+NO_DEPART_TIME = 0
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -116,11 +118,14 @@ def process_current_task(task):
     else:
         arrival_station = split_name(DEFAULT_ARRIVAL_NAME)
 
-    try:
-        date_time_obj = parser.parse(task["plan_start_time"])
-        depart_time = datetime.timestamp(date_time_obj)
-    except Exception:
-        depart_time = -1
+    if not task.get("plan_start_time"):
+        depart_time = NO_DEPART_TIME
+    else:
+        try:
+            date_time_obj = parser.parse(task["plan_start_time"])
+            depart_time = datetime.timestamp(date_time_obj)
+        except Exception:
+            depart_time = -1
 
     return CurrentTask(departure_station, arrival_station, depart_time)
 
