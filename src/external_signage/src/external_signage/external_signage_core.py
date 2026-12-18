@@ -143,6 +143,11 @@ class ExternalSignage:
         package_path = get_package_share_directory("external_signage") + "/resource/td5_file/"
         node.declare_parameter("serial_port", "/dev/ttyS0")
         self._serial_port = node.get_parameter("serial_port").get_parameter_value().string_value
+        # MRM 中でも「緊急停止中」を表示しない behavior (13=通常の自動走行を継続する)
+        node.declare_parameter("mrm.ignore_behaviors", [13])
+        self._mrm_ignore_behaviors = list(
+            node.get_parameter("mrm.ignore_behaviors").get_parameter_value().integer_array_value
+        )
 
         # SYS-HMI-03: 行先表示用の destination.point_id -> td5ファイル名prefix 対応を起動時にロードする
         self._destination_mapping = self._load_destination_mapping()
@@ -447,7 +452,10 @@ class ExternalSignage:
     # MRMが発生していて空港モードの場合は「緊急停止中」表示にする
     def sub_mrm_callback(self, msg):
         try:
-            self.autoware_status["mrm"] = msg.state in [2, 3, 4]
+            # 通常走行を継続する MRM (ignore_behaviors) は MRM 非作動と同じ扱いにする
+            self.autoware_status["mrm"] = (
+                msg.state in [2, 3, 4] and msg.behavior not in self._mrm_ignore_behaviors
+            )
             # OFF / 行先表示モード中は既存表示(mrm含む)を出さない (状態のみ更新)
             if self._skip_autonomous_display():
                 return
