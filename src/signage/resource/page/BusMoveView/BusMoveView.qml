@@ -8,6 +8,9 @@ Rectangle {
 
     property int counter: 0
 
+    property bool hasMoreStops: !!viewController.previous_station_name[0]
+                                || !!viewController.next_station_list[1][0]
+
     Timer {
         interval: 10000
         running: true
@@ -18,11 +21,11 @@ Rectangle {
     }
 
     BusRouteName {
-        visible: busStopView.counter % 2 === 0
+        visible: !busStopView.hasMoreStops || busStopView.counter % 2 === 0
     }
 
     BusStopList {
-        visible: busStopView.counter % 2 === 1
+        visible: busStopView.hasMoreStops && busStopView.counter % 2 === 1
     }
 
     states: [
