@@ -231,6 +231,7 @@ class Parser:
         """
         if self.state == 0 and c == 0xAA:  # Start of packet
             self.buf = [c]
+            self.i = 0  # Left at the payload count by the previous packet
             self.state = 1
         elif self.state == 1:  # Reading packet header
             self.buf.append(c)

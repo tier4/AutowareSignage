@@ -103,3 +103,27 @@ class TestParser:
         parser = Parser(bus=None)
         assert parser.parse(0x00) == 0
         assert parser.state == 0
+
+
+class FakeBus:
+    """受信済みのバイト列を 1 バイトずつ返す。尽きたらタイムアウトと同じく空を返す。"""
+
+    def __init__(self, data):
+        self._data = bytes(data)
+
+    def read(self, size):
+        chunk, self._data = self._data[:size], self._data[size:]
+        return chunk
+
+
+class TestWaitAck:
+    def test_consecutive_acks_with_same_parser(self):
+        # Parser は起動時に 1 つ作って使い回すため、2 つ目以降の ACK も認識できる必要がある
+        query_ack = [0xAA, 0x70, 0x8F, 0x07, 0x12, 0x02, 0x1A, 0x01, 0x55]
+        data_ack = [0xAA, 0x70, 0x8F, 0x07, 0x20, 0x30, 0x56, 0x01, 0x55]
+        parser = Parser(FakeBus(query_ack + data_ack + data_ack))
+
+        assert parser.wait_ack() == query_ack
+        assert parser.wait_ack() == data_ack
+        assert parser.wait_ack() == data_ack
+        assert parser.wait_ack() == []
