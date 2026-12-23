@@ -505,7 +505,9 @@ class ExternalSignage:
                     self.display_signage("experiment")
 
             self._save_settings()
-            # 描画・保存が完了してから記録する。途中で失敗した場合は同じレベルの次メッセージで再試行する
+            # 保存まで終わってから記録する。保存に失敗した場合は同じレベルの次メッセージで再試行する。
+            # 方向幕への送信は別スレッドで行うため、送信の失敗はここでは検知しない
+            # (失敗した面は DisplayUpdater が次の表示要求で送り直す)
             self._last_driving_mode = msg.mode
         except Exception as e:
             self.node.get_logger().error(str(e))
