@@ -39,6 +39,8 @@ class SignageParameter:
     # 値域判定はせず、MRM 中に emergency_behaviors に該当すれば緊急停止、それ以外は減速停止として扱う。
     mrm_valid_states: list = field(default_factory=lambda: [1, 2, 3, 4])
     mrm_emergency_behaviors: list = field(default_factory=lambda: [12])
+    # ignore_behaviors は通常の自動走行を継続する MRM (13) で、MRM 非作動と同じ扱いにする。
+    mrm_ignore_behaviors: list = field(default_factory=lambda: [13])
 
 
 @dataclass
@@ -100,6 +102,7 @@ class ParameterInterface:
         node.declare_parameter("wheel_base", 2.75)
         node.declare_parameter("mrm.valid_states", [1, 2, 3, 4])
         node.declare_parameter("mrm.emergency_behaviors", [12])
+        node.declare_parameter("mrm.ignore_behaviors", [13])
 
         self.parameter.debug_mode = (
             node.get_parameter("debug_mode").get_parameter_value().bool_value
@@ -176,6 +179,9 @@ class ParameterInterface:
         )
         self.parameter.mrm_emergency_behaviors = list(
             node.get_parameter("mrm.emergency_behaviors").get_parameter_value().integer_array_value
+        )
+        self.parameter.mrm_ignore_behaviors = list(
+            node.get_parameter("mrm.ignore_behaviors").get_parameter_value().integer_array_value
         )
 
         node.declare_parameter("announce.emergency", True)

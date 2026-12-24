@@ -56,6 +56,7 @@ from signage.route_handler import RouteHandler  # noqa: E402
 
 X2_MAIN_MODERATE_STOP = 11
 X2_MAIN_EMERGENCY_STOP = 12
+X2_CONTINUE_DRIVING = 13  # 通常の自動走行を継続する
 X2_SUB_STANDBY = 20
 X2_SUB_MODERATE_STOP = 21
 
@@ -72,6 +73,7 @@ def handler(monkeypatch):
         emergency_ignore_period=5.0,
         emergency_repeat_period=180.0,
         mrm_emergency_behaviors=[X2_MAIN_EMERGENCY_STOP],
+        mrm_ignore_behaviors=[X2_CONTINUE_DRIVING],
     )
     h._autoware = SimpleNamespace(
         information=SimpleNamespace(
@@ -136,3 +138,42 @@ class TestEmergencyChecker:
         handler._autoware.information.operation_mode = OperationModeState.STOP
         handler.emergency_checker_callback()
         assert handler._in_emergency_state is False
+
+    @pytest.mark.parametrize(
+        "state", [MrmState.MRM_OPERATING, MrmState.MRM_SUCCEEDED, MrmState.MRM_FAILED]
+    )
+    @pytest.mark.parametrize("motion_state", [MotionState.MOVING, MotionState.STOPPED])
+    def test_ignored_behavior_is_not_mrm(self, handler, state, motion_state):
+        _set_mrm(handler, state, X2_CONTINUE_DRIVING)
+        handler._autoware.information.motion_state = motion_state
+        handler.emergency_checker_callback()
+        assert handler._in_emergency_state is False
+        assert handler._in_slowing_state is False
+        assert handler._in_slow_stop_state is False
+        handler._announce_interface.announce_emergency.assert_not_called()
+
+    @pytest.mark.parametrize("behavior", [X2_MAIN_MODERATE_STOP, X2_MAIN_EMERGENCY_STOP])
+    def test_mrm_to_ignored_behavior_is_released(self, handler, monkeypatch, behavior):
+        # 停止系 MRM から 13 に移ったら、NORMAL に戻ったときと同じく freeze 期間後に解除する
+        _set_mrm(handler, MrmState.MRM_OPERATING, behavior)
+        handler.emergency_checker_callback()
+        assert handler._in_emergency_state or handler._in_slowing_state
+
+        _set_mrm(handler, MrmState.MRM_OPERATING, X2_CONTINUE_DRIVING)
+        handler.emergency_checker_callback()
+        assert handler._in_emergency_state or handler._in_slowing_state
+
+        monkeypatch.setattr(route_handler.utils, "check_timeout", lambda *_args: True)
+        handler.emergency_checker_callback()
+        assert handler._in_emergency_state is False
+        assert handler._in_slowing_state is False
+
+    @pytest.mark.parametrize("behavior", [X2_MAIN_MODERATE_STOP, X2_MAIN_EMERGENCY_STOP])
+    def test_ignored_behavior_to_mrm_is_shown(self, handler, behavior):
+        # 13 の継続中に停止系 MRM へ移ったら即座に表示対象になる
+        _set_mrm(handler, MrmState.MRM_OPERATING, X2_CONTINUE_DRIVING)
+        handler.emergency_checker_callback()
+        _set_mrm(handler, MrmState.MRM_OPERATING, behavior)
+        handler.emergency_checker_callback()
+        assert handler._in_emergency_state is (behavior == X2_MAIN_EMERGENCY_STOP)
+        assert handler._in_slowing_state is (behavior == X2_MAIN_MODERATE_STOP)

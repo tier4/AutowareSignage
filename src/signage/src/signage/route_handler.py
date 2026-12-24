@@ -110,7 +110,11 @@ class RouteHandler:
         # MRM 中かどうかは state で判定する (値域逸脱は sub_mrm_callback で NORMAL にリセット済み)。
         # behavior は車両プラグインごとに独自値を取るため、MRM 中に emergency_behaviors に該当すれば
         # 緊急停止、それ以外は comfortable stop (減速停止) として扱う。
-        in_mrm = self._autoware.information.mrm_state in MRM_STATES
+        # ただし ignore_behaviors (通常走行を継続する MRM) は MRM 中とみなさず、通常の表示・発話を続ける。
+        in_mrm = (
+            self._autoware.information.mrm_state in MRM_STATES
+            and self._autoware.information.mrm_behavior not in self._parameter.mrm_ignore_behaviors
+        )
         in_emergency = (
             in_mrm
             and self._autoware.information.mrm_behavior in self._parameter.mrm_emergency_behaviors
