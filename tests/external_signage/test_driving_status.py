@@ -61,8 +61,9 @@ class TestSubDrivingStatus:
         assert signage._save_settings.call_count == 1
 
     def test_failed_display_is_retried_on_next_message(self, signage):
-        # 描画に失敗したレベルは記録せず、同じレベルの次メッセージで再試行する
-        signage.display_signage.side_effect = [OSError("serial write failed"), None]
+        # 表示の要求で例外が出たレベルは記録せず、同じレベルの次メッセージで再試行する
+        # (シリアル送信の失敗は送信スレッド側で扱うため、ここには届かない)
+        signage.display_signage.side_effect = [RuntimeError("display request failed"), None]
         signage.sub_driving_status(_driving_status(DrivingStatus.LEVEL2))
         assert signage._last_driving_mode is None
         signage._save_settings.assert_not_called()
