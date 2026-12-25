@@ -36,7 +36,7 @@ class TestInitFunctions:
 
     def test_init_current_task(self):
         result = init_CurrentTask()
-        assert result == CurrentTask(["", ""], ["", ""], 0)
+        assert result == CurrentTask(["", ""], ["", ""], -1)
 
     def test_init_schedule_details(self):
         result = init_ScheduleDetails()
@@ -169,7 +169,7 @@ class TestProcessCurrentTask:
             "plan_start_time": "invalid",
         }
         result = process_current_task(task)
-        assert result.depart_time == 0
+        assert result.depart_time == -1
 
 
 class TestGetPreviousStationNameFromFms:
@@ -291,9 +291,9 @@ class TestGetRemainMinute:
 
 
 class TestHandlePhrase:
-    def test_final(self):
-        result = handle_phrase("final")
-        assert "終点" in result
+    def test_final_has_no_phrase(self):
+        # 終点では文言を表示しない
+        assert handle_phrase("final") == ""
 
     def test_remain_minute(self):
         result = handle_phrase("remain_minute", 5)
