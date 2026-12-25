@@ -31,6 +31,7 @@ def signage():
     # 本番の初期値 (ExternalSignage.__init__) に合わせる
     s.autoware_status = {"driving": False, "mrm": False}
     s._last_driving_mode = None
+    s._mrm_ignore_behaviors = [13]
     s.display_signage = MagicMock()
     s.pub_mode_status = MagicMock()
     s._save_settings = MagicMock()
